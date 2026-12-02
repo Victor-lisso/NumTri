@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mes Sous</title>
+<meta name="theme-color" content="#1f6f54">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mes Sous">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{
+  --bg:#f6f5f1; --card:#ffffff; --ink:#1d1d1b; --muted:#6b6a64; --line:#e4e2da;
+  --accent:#1f6f54; --accent-ink:#ffffff; --in:#1f7a4d; --out:#b3402a; --chip:#ecebe4;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#161614; --card:#201f1d; --ink:#f1efe8; --muted:#a3a198; --line:#33312d;
+    --accent:#4fb58c; --accent-ink:#0f1a15; --in:#58c08c; --out:#f08a73; --chip:#2b2a26; }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding:calc(16px + env(safe-area-inset-top)) 14px calc(90px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto}
+h1{font-size:20px;margin:4px 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.row{display:flex;align-items:center;gap:8px}
+.between{justify-content:space-between}
+.muted{color:var(--muted);font-size:13px}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:10px 14px;background:var(--chip);color:var(--ink)}
+button.primary{background:var(--accent);color:var(--accent-ink);font-weight:600;width:100%;padding:13px}
+button.ghost{background:none;padding:6px 10px;color:var(--muted)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0}
+.chip{padding:6px 12px;border-radius:999px;background:var(--chip);font-size:14px}
+.chip.on{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.month{font-weight:600;text-transform:capitalize}
+.balance{font-size:30px;font-weight:700;margin:6px 0 2px;letter-spacing:-.5px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.pair div{background:var(--bg);border-radius:12px;padding:10px}
+.pair b{display:block;font-size:17px}
+.in{color:var(--in)} .out{color:var(--out)}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,select{font:inherit;width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button{padding:11px}
+.seg button.on{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}
+.tx{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.tx:first-child{border-top:0}
+.ico{width:38px;height:38px;border-radius:12px;background:var(--chip);display:grid;place-items:center;font-size:19px;flex:none}
+.tx .mid{flex:1;min-width:0}
+.tx .mid div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amt{font-weight:600;white-space:nowrap}
+.bar{height:8px;border-radius:6px;background:var(--chip);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--out);border-radius:6px}
+.cat{margin:10px 0}
+.empty{text-align:center;color:var(--muted);padding:18px 0}
+.hidden{display:none}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);
+  padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+textarea{width:100%;height:120px;font:13px/1.4 ui-monospace,monospace;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px}
+</style>
+</head>
+<body>
+<h1>💰 Mes Sous</h1>
+
+<div class="card">
+  <div class="row between">
+    <button id="prev" aria-label="Mois précédent">‹</button>
+    <div class="month" id="monthLabel"></div>
+    <button id="next" aria-label="Mois suivant">›</button>
+  </div>
+  <div class="chips" id="curChips"></div>
+  <div class="muted" style="margin-top:12px">Solde du mois</div>
+  <div class="balance" id="balance">0</div>
+  <div class="pair">
+    <div><span class="muted">Revenus</span><b class="in" id="sumIn">0</b></div>
+    <div><span class="muted">Dépenses</span><b class="out" id="sumOut">0</b></div>
+  </div>
+</div>
+
+<div class="card">
+  <strong>Ajouter une opération</strong>
+  <div class="seg" style="margin-top:10px">
+    <button id="tOut" class="on">Dépense</button>
+    <button id="tIn">Revenu</button>
+  </div>
+  <div class="grid2">
+    <div><label for="amt">Montant</label><input id="amt" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></div>
+    <div><label for="cur">Monnaie</label>
+      <select id="cur">
+        <option value="FCFA">FCFA</option>
+        <option value="EUR">Euro (€)</option>
+        <option value="GHS">Cedi (GH₵)</option>
+        <option value="USD">Dollar ($)</option>
+        <option value="__other">Autre…</option>
+      </select></div>
+  </div>
+  <div id="otherWrap" class="hidden"><label for="otherCur">Code de la monnaie (ex. NGN, GBP, CAD)</label>
+    <input id="otherCur" maxlength="5" placeholder="NGN"></div>
+  <label for="catSel">Catégorie</label>
+  <select id="catSel"></select>
+  <div id="newCatWrap" class="hidden"><label for="newCat">Nom de la nouvelle catégorie</label><input id="newCat" maxlength="24"></div>
+  <div class="grid2">
+    <div><label for="note">Note (facultatif)</label><input id="note" maxlength="60" placeholder="Ex. marché, taxi…"></div>
+    <div><label for="date">Date</label><input id="date" type="date"></div>
+  </div>
+  <div style="margin-top:14px"><button class="primary" id="add">Enregistrer</button></div>
+</div>
+
+<div class="card" id="catCard">
+  <strong>Dépenses par catégorie</strong>
+  <div id="cats"></div>
+</div>
+
+<div class="card">
+  <strong>Opérations du mois</strong>
+  <div id="list"></div>
+</div>
+
+<div class="card">
+  <div class="row between"><strong>Sauvegarde</strong>
+    <button id="exportBtn">Copier mes données</button></div>
+  <div class="muted" style="margin-top:6px">Vos données restent dans ce navigateur. Copiez-les de temps en temps et gardez-les dans vos notes.</div>
+  <textarea id="exportBox" class="hidden" readonly></textarea>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  var KEY = 'cahier_depenses_v1';
+  var SYM = {FCFA:'FCFA', EUR:'€', GHS:'GH₵', USD:'$'};
+  var CATS = {
+    out: [['🍲','Nourriture'],['🚌','Transport'],['📱','Téléphone'],['🏠','Loyer'],['⚡','Électricité / eau'],['💊','Santé'],['📚','Éducation'],['🎉','Loisirs'],['👕','Vêtements'],['🎁','Dons / famille'],['📦','Autres']],
+    in:  [['💼','Salaire'],['🛍️','Ventes / business'],['🎁','Cadeau'],['🔁','Remboursement'],['📦','Autres']]
+  };
+  var NEWCAT = '__new';
+  var st = { tx: [], custom: {out:[], in:[]}, month: ymd(new Date()).slice(0,7), cur: null, type: 'out' };
+
+  function ymd(d){ var m=d.getMonth()+1, day=d.getDate(); return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(day<10?'0':'')+day; }
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+
+  function load(){
+    try{ var r = localStorage.getItem(KEY); if(r){ var d = JSON.parse(r);
+      if(d && Array.isArray(d.tx)) st.tx = d.tx;
+      if(d && d.custom) st.custom = d.custom; } }catch(e){}
+  }
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify({tx: st.tx, custom: st.custom})); }catch(e){}
+  }
+  function toast(t){ var el=$('toast'); el.textContent=t; el.classList.add('show'); setTimeout(function(){el.classList.remove('show');},1800); }
+
+  function fmt(n, cur){
+    var dec = (cur==='FCFA') ? 0 : 2;
+    var s = new Intl.NumberFormat('fr-FR',{maximumFractionDigits:dec, minimumFractionDigits:0}).format(n);
+    var sym = SYM[cur] || cur;
+    return (cur==='EUR'||cur==='USD'||cur==='GHS') ? s+' '+sym : s+' '+sym;
+  }
+  function monthLabel(m){
+    var p=m.split('-'); var d=new Date(+p[0], +p[1]-1, 1);
+    return d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+  }
+  function allCats(type){
+    var base = CATS[type].slice();
+    var extra = st.custom[type].map(function(n){return ['🏷️',n];});
+    base.splice(base.length-1, 0); // keep "Autres" last
+    var last = base.pop();
+    return base.concat(extra, [last]);
+  }
+  function iconFor(type, name){
+    var l = allCats(type); for(var i=0;i<l.length;i++) if(l[i][1]===name) return l[i][0];
+    return '🏷️';
+  }
+
+  function fillCats(){
+    var sel = $('catSel'); var cur = sel.value;
+    sel.innerHTML = allCats(st.type).map(function(c){ return '<option value="'+esc(c[1])+'">'+c[0]+' '+esc(c[1])+'</option>'; }).join('')
+      + '<option value="'+NEWCAT+'">➕ Nouvelle catégorie…</option>';
+    if(cur && sel.querySelector('option[value="'+cur.replace(/"/g,'\\"')+'"]')) sel.value = cur;
+    $('newCatWrap').classList.toggle('hidden', sel.value!==NEWCAT);
+  }
+
+  function monthTx(){ return st.tx.filter(function(t){ return t.date.slice(0,7)===st.month; }); }
+
+  function render(){
+    $('monthLabel').textContent = monthLabel(st.month);
+    var mt = monthTx();
+    // currencies present this month
+    var counts = {}; mt.forEach(function(t){ counts[t.cur]=(counts[t.cur]||0)+1; });
+    var curs = Object.keys(counts);
+    if(!curs.length) curs = [st.cur || 'FCFA'];
+    if(!st.cur || curs.indexOf(st.cur)<0) st.cur = curs.sort(function(a,b){return (counts[b]||0)-(counts[a]||0);})[0];
+    $('curChips').innerHTML = curs.length>1 ? curs.map(function(c){
+      return '<button class="chip'+(c===st.cur?' on':'')+'" data-cur="'+esc(c)+'">'+esc(SYM[c]||c)+'</button>';
+    }).join('') : '';
+    var cur = st.cur;
+    var list = mt.filter(function(t){return t.cur===cur;}).sort(function(a,b){ return a.date<b.date?1:a.date>b.date?-1:b.id-a.id; });
+    var sIn=0, sOut=0, byCat={};
+    list.forEach(function(t){ if(t.type==='in') sIn+=t.amt; else { sOut+=t.amt; byCat[t.cat]=(byCat[t.cat]||0)+t.amt; } });
+    var bal = sIn - sOut;
+    $('balance').textContent = (bal<0?'−':'') + fmt(Math.abs(bal), cur);
+    $('balance').className = 'balance ' + (bal<0?'out':'');
+    $('sumIn').textContent = fmt(sIn, cur);
+    $('sumOut').textContent = fmt(sOut, cur);
+
+    var catNames = Object.keys(byCat).sort(function(a,b){return byCat[b]-byCat[a];});
+    $('catCard').classList.toggle('hidden', !catNames.length);
+    $('cats').innerHTML = catNames.map(function(n){
+      var pct = sOut ? Math.round(byCat[n]/sOut*100) : 0;
+      return '<div class="cat"><div class="row between"><span>'+iconFor('out',n)+' '+esc(n)+'</span><span class="muted">'+fmt(byCat[n],cur)+' · '+pct+'%</span></div><div class="bar"><i style="width:'+pct+'%"></i></div></div>';
+    }).join('');
+
+    if(!list.length){ $('list').innerHTML = '<div class="empty">Aucune opération ce mois-ci.<br>Ajoutez la première ci-dessus.</div>'; return; }
+    $('list').innerHTML = list.map(function(t){
+      var d = t.date.slice(8,10)+'/'+t.date.slice(5,7);
+      return '<div class="tx"><div class="ico">'+iconFor(t.type,t.cat)+'</div>'
+        + '<div class="mid"><div>'+esc(t.cat)+(t.note?' · <span class="muted">'+esc(t.note)+'</span>':'')+'</div><div class="muted">'+d+'</div></div>'
+        + '<div class="amt '+(t.type==='in'?'in':'out')+'">'+(t.type==='in'?'+':'−')+fmt(t.amt,t.cur)+'</div>'
+        + '<button class="ghost" data-del="'+t.id+'" aria-label="Supprimer">✕</button></div>';
+    }).join('');
+  }
+
+  // events
+  $('prev').onclick = function(){ shift(-1); };
+  $('next').onclick = function(){ shift(1); };
+  function shift(n){ var p=st.month.split('-'); var d=new Date(+p[0], +p[1]-1+n, 1); st.month = ymd(d).slice(0,7); render(); }
+  $('curChips').onclick = function(e){ var c=e.target.getAttribute('data-cur'); if(c){ st.cur=c; render(); } };
+  $('list').onclick = function(e){
+    var id = e.target.getAttribute('data-del'); if(!id) return;
+    if(e.target.getAttribute('data-sure')!=='1'){ e.target.setAttribute('data-sure','1'); e.target.textContent='Supprimer ?'; setTimeout(function(){ if(e.target){ e.target.setAttribute('data-sure','0'); e.target.textContent='✕'; } },2500); return; }
+    st.tx = st.tx.filter(function(t){ return String(t.id)!==id; }); save(); render(); toast('Supprimé');
+  };
+  function setType(t){
+    st.type=t; $('tOut').classList.toggle('on',t==='out'); $('tIn').classList.toggle('on',t==='in'); fillCats();
+  }
+  $('tOut').onclick = function(){ setType('out'); };
+  $('tIn').onclick = function(){ setType('in'); };
+  $('catSel').onchange = function(){ $('newCatWrap').classList.toggle('hidden', $('catSel').value!==NEWCAT); };
+  $('cur').onchange = function(){ $('otherWrap').classList.toggle('hidden', $('cur').value!=='__other'); };
+
+  $('add').onclick = function(){
+    var amt = parseFloat(String($('amt').value).replace(',','.'));
+    if(!(amt>0)){ toast('Entrez un montant'); $('amt').focus(); return; }
+    var cur = $('cur').value;
+    if(cur==='__other'){ cur = $('otherCur').value.trim().toUpperCase(); if(!cur){ toast('Entrez le code de la monnaie'); $('otherCur').focus(); return; } }
+    var cat = $('catSel').value;
+    if(cat===NEWCAT){
+      cat = $('newCat').value.trim();
+      if(!cat){ toast('Nommez la catégorie'); $('newCat').focus(); return; }
+      if(allCats(st.type).every(function(c){return c[1].toLowerCase()!==cat.toLowerCase();})) st.custom[st.type].push(cat);
+    }
+    var date = $('date').value || ymd(new Date());
+    st.tx.push({ id: Date.now(), type: st.type, amt: amt, cur: cur, cat: cat, note: $('note').value.trim(), date: date });
+    save();
+    st.month = date.slice(0,7); st.cur = cur;
+    $('amt').value=''; $('note').value=''; $('newCat').value='';
+    fillCats(); if($('catSel').value!==NEWCAT) $('newCatWrap').classList.add('hidden');
+    render(); toast('Enregistré ✓');
+  };
+
+  $('exportBtn').onclick = function(){
+    var rows = ['date;type;montant;monnaie;catégorie;note'].concat(st.tx.slice().sort(function(a,b){return a.date<b.date?-1:1;}).map(function(t){
+      return [t.date, t.type==='in'?'revenu':'dépense', t.amt, t.cur, t.cat, (t.note||'').replace(/;/g,',')].join(';');
+    }));
+    var text = rows.join('\n');
+    var box = $('exportBox'); box.value = text; box.classList.remove('hidden');
+    try{ navigator.clipboard.writeText(text).then(function(){ toast('Copié ✓'); }, function(){ box.select(); toast('Sélectionnez et copiez'); }); }
+    catch(e){ box.select(); toast('Sélectionnez et copiez'); }
+  };
+
+  $('date').value = ymd(new Date());
+  load(); fillCats(); render();
+  try{ if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){}); }catch(e){}
+})();
+</script>
+</body>
+</html>
